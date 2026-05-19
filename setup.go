@@ -15,10 +15,10 @@ func setup(c *caddy.Controller) error {
 	ts := &Tailscale{}
 	for c.Next() {
 		args := c.RemainingArgs()
-		if len(args) != 1 {
-			return plugin.Error("tailscale", c.ArgErr())
+		if len(args) != 0 {
+			// Zone argument is deprecated; CNAME targets use the serving domain from the request.
+			// Kept for backwards compatibility but ignored.
 		}
-		ts.zone = args[0]
 
 		for c.NextBlock() {
 			switch c.Val() {

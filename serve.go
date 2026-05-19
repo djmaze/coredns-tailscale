@@ -2,6 +2,7 @@ package tailscale
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"strings"
 
@@ -22,7 +23,7 @@ const (
 // ServeDNS implements the plugin.Handler interface. This method gets called when tailscale is used
 // in a Server.
 
-func (t *Tailscale) resolveA(domainName string, msg *dns.Msg) {
+func (t *Tailscale) resolveA(domainName string, zone string, msg *dns.Msg) {
 
 	name := strings.Split(strings.ToLower(domainName), ".")[0]
 	entries, ok := t.entries[name]["A"]
@@ -37,12 +38,12 @@ func (t *Tailscale) resolveA(domainName string, msg *dns.Msg) {
 	} else {
 		// There's no A record, so see if a CNAME exists
 		log.Debug("No v4 entry after lookup, so trying CNAME")
-		t.resolveCNAME(domainName, msg, TypeA)
+		t.resolveCNAME(domainName, zone, msg, TypeA)
 	}
 
 }
 
-func (t *Tailscale) resolveAAAA(domainName string, msg *dns.Msg) {
+func (t *Tailscale) resolveAAAA(domainName string, zone string, msg *dns.Msg) {
 
 	name := strings.Split(strings.ToLower(domainName), ".")[0]
 	entries, ok := t.entries[name]["AAAA"]
@@ -57,31 +58,32 @@ func (t *Tailscale) resolveAAAA(domainName string, msg *dns.Msg) {
 	} else {
 		// There's no AAAA record, so see if a CNAME exists
 		log.Debug("No v6 entry after lookup, so trying CNAME")
-		t.resolveCNAME(domainName, msg, TypeAAAA)
+		t.resolveCNAME(domainName, zone, msg, TypeAAAA)
 	}
 
 }
 
-func (t *Tailscale) resolveCNAME(domainName string, msg *dns.Msg, lookupType int) {
+func (t *Tailscale) resolveCNAME(domainName string, zone string, msg *dns.Msg, lookupType int) {
 
 	name := strings.Split(strings.ToLower(domainName), ".")[0]
 	targets, ok := t.entries[name]["CNAME"]
 	if ok {
 		log.Debugf("Found a CNAME entry after lookup for: %s", name)
 		for _, target := range targets {
+			targetFQDN := fmt.Sprintf("%s.%s.", target, zone)
 			msg.Answer = append(msg.Answer, &dns.CNAME{
 				Hdr:    dns.RR_Header{Name: domainName, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: 60},
-				Target: target,
+				Target: targetFQDN,
 			})
 
 			// Resolve local zone A or AAAA records if they exist for the referenced target
 			if lookupType == TypeAll || lookupType == TypeA {
 				log.Debug("CNAME record found, lookup up local recursive A")
-				t.resolveA(target, msg)
+				t.resolveA(target, zone, msg)
 			}
 			if lookupType == TypeAll || lookupType == TypeAAAA {
 				log.Debug("CNAME record found, lookup up local recursive AAAA")
-				t.resolveAAAA(target, msg)
+				t.resolveAAAA(target, zone, msg)
 			}
 		}
 	}
@@ -110,19 +112,25 @@ func (t *Tailscale) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.M
 
 	name := r.Question[0].Name
 
+	// Extract zone from the request name (everything after the first label)
+	zone := ""
+	if idx := strings.Index(name, "."); idx >= 0 {
+		zone = name[idx+1:]
+	}
+
 	t.mu.RLock()
 	switch r.Question[0].Qtype {
 	case dns.TypeA:
 		log.Debug("Handling A record lookup")
-		t.resolveA(name, &msg)
+		t.resolveA(name, zone, &msg)
 
 	case dns.TypeAAAA:
 		log.Debug("Handling AAAA record lookup")
-		t.resolveAAAA(name, &msg)
+		t.resolveAAAA(name, zone, &msg)
 
 	case dns.TypeCNAME:
 		log.Debug("Handling CNAME record lookup")
-		t.resolveCNAME(name, &msg, TypeAll)
+		t.resolveCNAME(name, zone, &msg, TypeAll)
 	}
 	defer t.mu.RUnlock()
 

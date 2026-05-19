@@ -16,7 +16,6 @@ import (
 func newTS() Tailscale {
 
 	return Tailscale{
-		zone: "example.com",
 		entries: map[string]map[string][]string{
 			"test1": {
 				"A":    []string{"127.0.0.1"},
@@ -31,7 +30,7 @@ func newTS() Tailscale {
 				"AAAA": []string{"::1"},
 			},
 			"test2": {
-				"CNAME": []string{"test2-1.example.com", "test2-2.example.com"},
+				"CNAME": []string{"test2-1", "test2-2"},
 			},
 		},
 	}
@@ -127,7 +126,7 @@ func TestResolveA(t *testing.T) {
 
 	domain := "test1.example.com"
 
-	ts.resolveA(domain, &msg)
+	ts.resolveA(domain, "example.com", &msg)
 
 	testEquals(t, "answer count", 1, len(msg.Answer))
 	testEquals(t, "query name", domain, msg.Answer[0].Header().Name)
@@ -146,7 +145,7 @@ func TestResolveAAAA(t *testing.T) {
 
 	domain := "test1.example.com"
 
-	ts.resolveAAAA(domain, &msg)
+	ts.resolveAAAA(domain, "example.com", &msg)
 
 	testEquals(t, "answer count", 1, len(msg.Answer))
 	testEquals(t, "query name", domain, msg.Answer[0].Header().Name)
@@ -164,7 +163,7 @@ func TestResolveCNAME(t *testing.T) {
 	msg := dns.Msg{}
 	domain := "test2.example.com"
 
-	ts.resolveCNAME(domain, &msg, TypeAll)
+	ts.resolveCNAME(domain, "example.com", &msg, TypeAll)
 
 	testEquals(t, "answer count", 6, len(msg.Answer))
 
@@ -189,7 +188,7 @@ func TestResolveCNAME(t *testing.T) {
 
 	sort.Strings(cnames)
 	sort.Strings(as)
-	testEquals(t, "CNAME record", []string{"test2-1.example.com", "test2-2.example.com"}, cnames)
+	testEquals(t, "CNAME record", []string{"test2-1.example.com.", "test2-2.example.com."}, cnames)
 	testEquals(t, "A record", []string{"127.0.0.1", "127.0.0.1"}, as)
 	testEquals(t, "AAAA record", []string{"::1", "::1"}, aaaas)
 
@@ -200,7 +199,7 @@ func TestResolveAIsCNAME(t *testing.T) {
 	msg := dns.Msg{}
 	domain := "test2.example.com"
 
-	ts.resolveA(domain, &msg)
+	ts.resolveA(domain, "example.com", &msg)
 
 	testEquals(t, "answer count", 4, len(msg.Answer))
 
@@ -222,7 +221,7 @@ func TestResolveAIsCNAME(t *testing.T) {
 
 	sort.Strings(cnames)
 	sort.Strings(as)
-	testEquals(t, "CNAME record", []string{"test2-1.example.com", "test2-2.example.com"}, cnames)
+	testEquals(t, "CNAME record", []string{"test2-1.example.com.", "test2-2.example.com."}, cnames)
 	testEquals(t, "A record", []string{"127.0.0.1", "127.0.0.1"}, as)
 }
 
@@ -231,7 +230,7 @@ func TestResolveAAAAIsCNAME(t *testing.T) {
 	msg := dns.Msg{}
 	domain := "test2.example.com"
 
-	ts.resolveAAAA(domain, &msg)
+	ts.resolveAAAA(domain, "example.com", &msg)
 
 	testEquals(t, "answer count", 4, len(msg.Answer))
 
@@ -253,7 +252,7 @@ func TestResolveAAAAIsCNAME(t *testing.T) {
 
 	sort.Strings(cnames)
 	sort.Strings(aaaas)
-	testEquals(t, "CNAME record", []string{"test2-1.example.com", "test2-2.example.com"}, cnames)
+	testEquals(t, "CNAME record", []string{"test2-1.example.com.", "test2-2.example.com."}, cnames)
 	testEquals(t, "AAAA record", []string{"::1", "::1"}, aaaas)
 }
 

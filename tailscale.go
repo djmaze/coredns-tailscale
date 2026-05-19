@@ -2,7 +2,6 @@ package tailscale
 
 import (
 	"context"
-	"fmt"
 	"net/netip"
 	"strings"
 	"sync"
@@ -19,7 +18,6 @@ import (
 
 type Tailscale struct {
 	next plugin.Handler
-	zone string
 	fall fall.F
 
 	authkey  string
@@ -137,7 +135,7 @@ func (t *Tailscale) processNetMap(nm *netmap.NetworkMap) {
 					if _, ok := entries[tag]; !ok {
 						entries[tag] = map[string][]string{}
 					}
-					entries[tag]["CNAME"] = append(entries[tag]["CNAME"], fmt.Sprintf("%s.%s.", hostname, t.zone))
+					entries[tag]["CNAME"] = append(entries[tag]["CNAME"], hostname)
 				}
 			}
 		}

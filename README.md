@@ -19,11 +19,23 @@ This plugin for CoreDNS allows the following:
 
 The configurations below will serve the connected Tailnet on the `example.com` domain. So, for a Tailnet with a machine named `test-machine`, A and AAAA records for `test-machine.example.com` will resolve.
 
+**Important:** CNAME targets are derived from the domain in the DNS request. This means you can serve Tailscale DNS on a different domain than your Tailnet domain:
+
+```
+example.net:53 {
+  tailscale {
+    authkey <authkey-from-admin-console>
+  }
+}
+```
+
+In this case, even if the Tailscale domain is `example.com`, a query for `test-machine.example.net` will resolve, and CNAME targets will be constructed as `hostname.example.net.`.
+
 ### Using a Tailscale AuthKey
 
 ```
 example.com:53 {
-  tailscale example.com {
+  tailscale {
     authkey <authkey-from-admin-console>
     hostname <hostname>
   }
@@ -38,8 +50,8 @@ _Note that this auth key will expire_.
 
 ```
 example.com:53 {
-  tailscale example.com
-  log 
+  tailscale
+  log
   errors
 }
 ```
@@ -50,7 +62,7 @@ If using a container to run coredns-tailscale, the Tailscale socket will need to
 
 ## CNAME records via Labels
 
-A CNAME record can be added to point to a machine by simply creating a Tailscale machine tag prefixed by `cname-`. Any text in the tag after that prefix will be used to generate the resulting CNAME entry, so for example, the tag `cname-friendly-name` on the above `test-machine` will result in the following DNS records:
+A CNAME record can be added to point to a machine by simply creating a Tailscale machine tag prefixed by `cname-`. Any text in the tag after that prefix will be used to generate the resulting CNAME entry. For example, with the configuration above serving `example.com`, the tag `cname-friendly-name` on the above `test-machine` will result in the following DNS records:
 
 ```
 friendly-name IN CNAME test-machine.example.com.
@@ -65,4 +77,3 @@ test-machine  IN AAAA <Tailscale IPv6 Address>
 ## TODO
 
    * Support Tailscale API key to avoid expiring auth keys
-

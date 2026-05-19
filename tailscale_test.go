@@ -10,7 +10,7 @@ import (
 )
 
 func TestProcessNetMap(t *testing.T) {
-	ts := &Tailscale{zone: "example.com"}
+	ts := &Tailscale{}
 
 	self := (&tailcfg.Node{
 		ComputedName: "self",
@@ -77,7 +77,7 @@ func TestProcessNetMap(t *testing.T) {
 			"AAAA": {"fd7a:115c:a1e0::2"},
 		},
 		"app": {
-			"CNAME": {"self.example.com.", "peer.example.com."},
+			"CNAME": {"self", "peer"},
 		},
 		"vip-service": {
 			"A":    {"100.0.0.5"},
@@ -98,7 +98,7 @@ func TestProcessNetMap(t *testing.T) {
 			"AAAA": {"fd7a:115c:a1e0::1"},
 		},
 		"app": {
-			"CNAME": {"self.example.com."},
+			"CNAME": {"self"},
 		},
 	}
 	if !cmp.Equal(ts.entries, want) {
